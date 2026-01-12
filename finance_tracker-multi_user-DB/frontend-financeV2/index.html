@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FinanceOS</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <style>
+        /* ================= CSS STYLES ================= */
+        :root {
+            --bg-app: #09090b;       /* Zinc 950 */
+            --bg-card: #18181b;      /* Zinc 900 */
+            --bg-hover: #27272a;     /* Zinc 800 */
+            --border: #27272a;       /* Zinc 800 */
+            --text-primary: #fafafa; /* Zinc 50 */
+            --text-secondary: #a1a1aa; /* Zinc 400 */
+            
+            --accent: #fff;
+            --accent-foreground: #000;
+            
+            --success: #22c55e;
+            --danger: #ef4444;
+            
+            --radius: 0.5rem;
+            --font-sans: 'Inter', sans-serif;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            background-color: var(--bg-app);
+            color: var(--text-primary);
+            font-family: var(--font-sans);
+            height: 100vh;
+            overflow: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* === AUTH LAYOUT === */
+        .auth-container {
+            height: 100vh;
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: radial-gradient(circle at top center, #18181b 0%, #09090b 100%);
+            position: absolute;
+            top: 0; left: 0;
+            z-index: 1000;
+        }
+
+        .auth-card {
+            width: 100%;
+            max-width: 400px;
+            background: var(--bg-app);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 2rem;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5);
+        }
+
+        .center-brand { justify-content: center; margin-bottom: 2rem; font-size: 1.25rem; }
+        .form-header { text-align: center; margin-bottom: 2rem; }
+        .form-header h2 { font-size: 1.5rem; font-weight: 600; color: var(--text-primary); margin-bottom: 0.5rem; }
+        .form-header p { color: var(--text-secondary); font-size: 0.875rem; }
+        .full-width { width: 100%; justify-content: center; margin-top: 1.5rem; }
+        .auth-footer { margin-top: 1.5rem; text-align: center; font-size: 0.875rem; color: var(--text-secondary); }
+        .auth-footer a { color: var(--text-primary); font-weight: 500; text-decoration: none; margin-left: 0.25rem; }
+        .auth-footer a:hover { text-decoration: underline; }
+
+        /* === APP LAYOUT === */
+        #app-layout { display: flex; height: 100vh; width: 100%; }
+
+        /* Sidebar */
+        .sidebar {
+            width: 250px;
+            background: var(--bg-app);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            padding: 1.5rem;
+        }
+
+        .brand { display: flex; align-items: center; gap: 0.75rem; font-weight: 600; font-size: 1rem; margin-bottom: 2rem; }
+        .logo-mark { width: 24px; height: 24px; background: var(--accent); color: var(--accent-foreground); border-radius: 4px; display: grid; place-items: center; font-weight: bold; font-size: 0.8rem; }
+
+        .nav-menu { flex: 1; display: flex; flex-direction: column; gap: 0.25rem; }
+        .nav-item { display: flex; align-items: center; gap: 0.75rem; padding: 0.5rem 0.75rem; color: var(--text-secondary); text-decoration: none; border-radius: var(--radius); font-size: 0.875rem; transition: all 0.2s; cursor: pointer; }
+        .nav-item:hover, .nav-item.active { background: var(--bg-hover); color: var(--text-primary); }
+
+        .user-profile { display: flex; align-items: center; gap: 0.75rem; padding-top: 1rem; border-top: 1px solid var(--border); }
+        .user-profile img { width: 32px; height: 32px; border-radius: 50%; }
+        .user-text p { font-size: 0.875rem; font-weight: 500; }
+        .user-text span { font-size: 0.75rem; color: var(--text-secondary); display: block; }
+
+        /* Content & Header */
+        .app-content { flex: 1; overflow-y: auto; padding: 2rem; display: flex; flex-direction: column; gap: 2rem; }
+        .top-bar { display: flex; justify-content: space-between; align-items: center; }
+        .breadcrumbs { font-size: 0.875rem; display: flex; gap: 0.5rem; color: var(--text-secondary); }
+        .separator { opacity: 0.3; }
+        .text-white { color: var(--text-primary); }
+
+        .btn-primary { background: var(--accent); color: var(--accent-foreground); border: 1px solid transparent; padding: 0.5rem 1rem; border-radius: var(--radius); font-weight: 500; font-size: 0.875rem; cursor: pointer; display: flex; align-items: center; gap: 0.5rem; transition: opacity 0.2s; }
+        .btn-primary:hover { opacity: 0.9; }
+
+        /* Views & Utilities */
+        .view-section { display: flex; flex-direction: column; gap: 2rem; flex: 1; animation: fadeIn 0.3s ease-out; }
+        .hidden { display: none !important; }
+
+        /* Stats & Cards */
+        .stats-container { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }
+        .stat-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.5rem; }
+        .stat-label { font-size: 0.875rem; color: var(--text-secondary); font-weight: 500; }
+        .stat-value { font-size: 1.5rem; font-weight: 600; margin-top: 0.5rem; letter-spacing: -0.5px; }
+        .stat-trend { margin-top: 0.5rem; font-size: 0.75rem; color: var(--text-secondary); display: flex; align-items: center; gap: 0.25rem; }
+        .text-success { color: var(--success); }
+        .text-danger { color: var(--danger); }
+
+        .dashboard-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 1rem; height: 400px; }
+        .analytics-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; height: 350px; }
+        .full-height-card { flex: 1; min-height: 500px; display: flex; flex-direction: column; }
+        .search-bar { position: relative; width: 250px; }
+        .search-bar i { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--text-secondary); font-size: 0.8rem; }
+        .search-bar input { padding-left: 30px; }
+
+        .card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); display: flex; flex-direction: column; overflow: hidden; }
+        .card-header { padding: 1rem 1.5rem; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+        .card-header h3 { font-size: 0.9rem; font-weight: 500; }
+        .chart-area { padding: 1rem; flex: 1; position: relative; min-height: 0; }
+        .table-wrapper { flex: 1; overflow-y: auto; }
+
+        /* Table */
+        .data-table { width: 100%; border-collapse: collapse; text-align: left; }
+        .data-table th { background: var(--bg-card); color: var(--text-secondary); font-size: 0.75rem; font-weight: 500; padding: 0.75rem 1.5rem; border-bottom: 1px solid var(--border); position: sticky; top: 0; }
+        .data-table td { padding: 0.75rem 1.5rem; font-size: 0.875rem; border-bottom: 1px solid var(--border); color: var(--text-secondary); }
+        .data-table tr:hover td { background: var(--bg-hover); color: var(--text-primary); cursor: default; }
+        .data-table .text-right { text-align: right; }
+        .data-table .text-center { text-align: center; }
+
+        /* Buttons & Inputs */
+        .delete-btn { background: transparent; border: 1px solid var(--border); color: var(--text-secondary); width: 32px; height: 32px; border-radius: var(--radius); cursor: pointer; transition: 0.2s; display: inline-flex; align-items: center; justify-content: center; }
+        .delete-btn:hover { background: rgba(239, 68, 68, 0.1); border-color: var(--danger); color: var(--danger); }
+        .delete-btn-sm { background: transparent; border: none; color: var(--text-secondary); cursor: pointer; font-size: 0.9rem; padding: 4px; transition: 0.2s; }
+        .delete-btn-sm:hover { color: var(--danger); }
+
+        .modal-backdrop { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7); backdrop-filter: blur(2px); z-index: 50; justify-content: center; align-items: center; }
+        .modal-backdrop.open { display: flex; }
+        .modal-content { background: var(--bg-app); border: 1px solid var(--border); width: 400px; border-radius: var(--radius); padding: 1.5rem; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.5); animation: scaleUp 0.2s ease-out; }
+        .modal-head { display: flex; justify-content: space-between; margin-bottom: 1.5rem; align-items: center; }
+        .icon-btn { background: none; border: none; color: var(--text-secondary); cursor: pointer; }
+
+        .form-group { margin-bottom: 1rem; }
+        .form-row { display: flex; gap: 1rem; }
+        .form-row .form-group { flex: 1; }
+        label { display: block; font-size: 0.75rem; color: var(--text-secondary); margin-bottom: 0.5rem; }
+        input, select { width: 100%; background: var(--bg-app); border: 1px solid var(--border); color: var(--text-primary); padding: 0.5rem; border-radius: var(--radius); font-size: 0.875rem; outline: none; transition: border-color 0.2s; }
+        input:focus, select:focus { border-color: var(--text-secondary); }
+        .modal-foot { display: flex; justify-content: flex-end; gap: 10px; margin-top: 1rem; }
+        .btn-secondary { background: transparent; border: 1px solid var(--border); color: var(--text-primary); padding: 0.5rem 1rem; border-radius: var(--radius); cursor: pointer; }
+
+        /* Toast */
+        #toast-container { position: fixed; bottom: 20px; right: 20px; display: flex; flex-direction: column; gap: 10px; z-index: 100; }
+        .toast { background: var(--bg-card); border: 1px solid var(--border); color: var(--text-primary); padding: 12px 16px; border-radius: var(--radius); font-size: 0.875rem; box-shadow: 0 4px 6px rgba(0,0,0,0.3); display: flex; align-items: center; gap: 8px; animation: slideIn 0.3s ease-out; }
+        .toast i { color: var(--success); }
+
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes scaleUp { from { transform: scale(0.95); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+        @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+    </style>
+</head>
+<body>
+
+    <div id="auth-layout" class="auth-container">
+        <div class="auth-card">
+            <div class="brand center-brand">
+                <div class="logo-mark">F</div>
+                <span>FinanceOS</span>
+            </div>
+            
+            <form id="loginForm" class="auth-form">
+                <div class="form-header">
+                    <h2>Welcome back</h2>
+                    <p>Enter your credentials to access your workspace.</p>
+                </div>
+                
+                <div class="form-group">
+                    <label>Username</label>
+                    <input type="text" id="loginUser" placeholder="Enter username" required>
+                </div>
+                <div class="form-group">
+                    <label>Password</label>
+                    <input type="password" id="loginPass" placeholder="Enter password" required>
+                </div>
+                
+                <button type="submit" class="btn-primary full-width">Sign In</button>
+                
+                <div class="auth-footer">
+                    <span>Don't have an account?</span>
+                    <a href="#" onclick="toggleAuthMode('signup')">Create account</a>
+                </div>
+            </form>
+
+            <form id="signupForm" class="auth-form hidden">
+                <div class="form-header">
+                    <h2>Create Account</h2>
+                    <p>Start tracking your finances today.</p>
+                </div>
+                
+                <div class="form-group">
+                    <label>Choose Username</label>
+                    <input type="text" id="signupUser" placeholder="Choose username" required>
+                </div>
+                <div class="form-group">
+                    <label>Choose Password</label>
+                    <input type="password" id="signupPass" placeholder="Choose password" required>
+                </div>
+                
+                <button type="submit" class="btn-primary full-width">Create Account</button>
+                
+                <div class="auth-footer">
+                    <span>Already have an account?</span>
+                    <a href="#" onclick="toggleAuthMode('login')">Sign in</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="app-layout" class="hidden">
+        <aside class="sidebar">
+            <div class="brand">
+                <div class="logo-mark">F</div>
+                <span>FinanceOS</span>
+            </div>
+            
+            <nav class="nav-menu">
+                <a href="#" class="nav-item active" data-target="dashboard">
+                    <i class="fa-solid fa-table-cells-large"></i> Dashboard
+                </a>
+                <a href="#" class="nav-item" data-target="wallet">
+                    <i class="fa-solid fa-wallet"></i> Wallet
+                </a>
+                <a href="#" class="nav-item" data-target="analytics">
+                    <i class="fa-solid fa-chart-pie"></i> Analytics
+                </a>
+                <a href="#" class="nav-item" onclick="exportCSV()">
+                    <i class="fa-solid fa-cloud-arrow-down"></i> Export
+                </a>
+                <a href="#" class="nav-item" onclick="logout()">
+                    <i class="fa-solid fa-right-from-bracket"></i> Logout
+                </a>
+            </nav>
+
+            <div class="user-profile">
+                <img id="userAvatar" src="" alt="User">
+                <div class="user-text">
+                    <p id="userNameDisplay">User</p>
+                    <span>Pro Plan</span>
+                </div>
+            </div>
+        </aside>
+
+        <main class="app-content">
+            
+            <header class="top-bar">
+                <div class="breadcrumbs">
+                    <span class="text-muted">App</span>
+                    <span class="separator">/</span>
+                    <span id="pageTitle" class="text-white">Dashboard</span>
+                </div>
+                <button class="btn-primary" onclick="openModal()">
+                    <i class="fa-solid fa-plus"></i> Add Transaction
+                </button>
+            </header>
+
+            <div id="view-dashboard" class="view-section active">
+                <section class="stats-container">
+                    <div class="stat-card">
+                        <span class="stat-label">Total Balance</span>
+                        <h2 class="stat-value" id="totalAmount">₹0.00</h2>
+                        <div class="stat-trend positive">
+                            <i class="fa-solid fa-arrow-trend-up"></i> <span>Live</span>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-label">Income</span>
+                        <h2 class="stat-value text-success" id="incomeAmount">₹0.00</h2>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-label">Expenses</span>
+                        <h2 class="stat-value text-danger" id="expenseAmount">₹0.00</h2>
+                    </div>
+                </section>
+
+                <section class="dashboard-grid">
+                    <div class="card chart-card">
+                        <div class="card-header"><h3>Cash Flow Trend</h3></div>
+                        <div class="chart-area">
+                            <canvas id="mainChart"></canvas>
+                        </div>
+                    </div>
+                    
+                    <div class="card list-card">
+                        <div class="card-header"><h3>Recent Activity</h3></div>
+                        <div class="table-wrapper">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Description</th>
+                                        <th>Date</th>
+                                        <th class="text-right">Amount</th>
+                                        <th></th> 
+                                    </tr>
+                                </thead>
+                                <tbody id="recentList"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <div id="view-wallet" class="view-section hidden">
+                <div class="card full-height-card">
+                    <div class="card-header">
+                        <h3>Full Transaction History</h3>
+                        <div class="search-bar">
+                            <i class="fa-solid fa-search"></i>
+                            <input type="text" id="searchInput" placeholder="Search transactions..." onkeyup="filterWallet()">
+                        </div>
+                    </div>
+                    <div class="table-wrapper">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Type</th>
+                                    <th>Description</th>
+                                    <th>Category</th>
+                                    <th>Date</th>
+                                    <th class="text-right">Amount</th>
+                                    <th class="text-center">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="walletList"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div id="view-analytics" class="view-section hidden">
+                <div class="analytics-grid">
+                    <div class="card">
+                        <div class="card-header"><h3>Expense by Category</h3></div>
+                        <div class="chart-area"><canvas id="doughnutChart"></canvas></div>
+                    </div>
+                    <div class="card">
+                        <div class="card-header"><h3>Income vs Expense</h3></div>
+                        <div class="chart-area"><canvas id="barChart"></canvas></div>
+                    </div>
+                </div>
+                
+                <div class="card" style="margin-top: 1rem;">
+                    <div class="card-header"><h3>Expense Trend Over Time</h3></div>
+                    <div class="chart-area" style="height: 300px;">
+                        <canvas id="lineChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <div id="modal" class="modal-backdrop">
+        <div class="modal-content">
+            <div class="modal-head">
+                <h3>New Transaction</h3>
+                <button class="icon-btn" onclick="closeModal()">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            
+            <form id="expenseForm">
+                <div class="form-group">
+                    <label>Description</label>
+                    <input id="descInput" type="text" placeholder="e.g. Grocery Shopping" required>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Amount</label>
+                        <input id="amountInput" type="number" placeholder="0.00" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Type</label>
+                        <select id="typeInput">
+                            <option value="EXPENSE">Expense</option>
+                            <option value="INCOME">Income</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Category</label>
+                        <select id="categoryInput" required>
+                            <option value="" disabled selected>Select Category</option>
+                            <option value="Food">Food</option>
+                            <option value="Transport">Transport</option>
+                            <option value="Utilities">Utilities</option>
+                            <option value="Entertainment">Entertainment</option>
+                            <option value="Health">Health</option>
+                            <option value="Shopping">Shopping</option>
+                            <option value="Others">Others</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Date</label>
+                        <input id="dateInput" type="date" required>
+                    </div>
+                </div>
+
+                <div class="modal-foot">
+                    <button type="button" class="btn-secondary" onclick="closeModal()">Cancel</button>
+                    <button type="submit" class="btn-primary">Save Transaction</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="toast-container"></div>
+
+    <script>
+        const API_URL = "http://localhost:8080/api/transactions";
+        const API_AUTH = "http://localhost:8080/api/auth";
+
+        let transactions = [];
+        let currentUser = null;
+
+        let mainChart = null, doughnutChart = null, barChart = null, lineChart = null;
+
+        document.addEventListener("DOMContentLoaded", () => {
+            checkSession();
+            setupInputs();
+            setupNavigation();
+        });
+
+        // ================= AUTHENTICATION =================
+        function checkSession() {
+            try {
+                const storedUser = localStorage.getItem('finance_user');
+                if (storedUser) {
+                    currentUser = JSON.parse(storedUser);
+                    if(currentUser && currentUser.username) {
+                        initApp();
+                    } else {
+                        logout();
+                    }
+                } else {
+                    showAuth();
+                }
+            } catch (e) {
+                logout(); 
+            }
+        }
+
+        function initApp() {
+            document.getElementById("auth-layout").classList.add("hidden");
+            document.getElementById("app-layout").classList.remove("hidden");
+            document.getElementById("userNameDisplay").innerText = currentUser.username;
+            document.getElementById("userAvatar").src = `https://ui-avatars.com/api/?name=${currentUser.username}&background=27272a&color=fff`;
+            fetchTransactions();
+        }
+
+        function showAuth() {
+            document.getElementById("app-layout").classList.add("hidden");
+            document.getElementById("auth-layout").classList.remove("hidden");
+        }
+
+        function toggleAuthMode(mode) {
+            const loginForm = document.getElementById("loginForm");
+            const signupForm = document.getElementById("signupForm");
+            if (mode === 'signup') {
+                loginForm.classList.add("hidden");
+                signupForm.classList.remove("hidden");
+            } else {
+                signupForm.classList.add("hidden");
+                loginForm.classList.remove("hidden");
+            }
+        }
+
+        function logout() {
+            localStorage.removeItem('finance_user');
+            currentUser = null;
+            transactions = [];
+            showAuth();
+            showToast("Logged out successfully");
+        }
+
+        // Login
+        document.getElementById("loginForm").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const username = document.getElementById("loginUser").value;
+            const password = document.getElementById("loginPass").value;
+            try {
+                const res = await fetch(`${API_AUTH}/login`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ username, password })
+                });
+                if (res.ok) {
+                    const user = await res.json();
+                    localStorage.setItem('finance_user', JSON.stringify(user));
+                    currentUser = user;
+                    initApp();
+                    showToast("Welcome back!");
+                } else {
+                    showToast("Invalid credentials", "error");
+                }
+            } catch (err) {
+                console.error(err);
+                showToast("Server connection failed", "error");
+            }
+        });
+
+        // Signup
+        document.getElementById("signupForm").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const username = document.getElementById("signupUser").value;
+            const password = document.getElementById("signupPass").value;
+            try {
+                const res = await fetch(`${API_AUTH}/signup`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ username, password })
+                });
+                if (res.ok) {
+                    showToast("Account created! Please sign in.");
+                    toggleAuthMode('login');
+                } else {
+                    showToast("Username already exists", "error");
+                }
+            } catch (err) {
+                showToast("Signup failed", "error");
+            }
+        });
+
+
+        // ================= APP LOGIC =================
+        function setupNavigation() {
+            const navLinks = document.querySelectorAll('.nav-item[data-target]');
+            navLinks.forEach(link => {
+                link.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    document.querySelectorAll('.nav-item').forEach(l => l.classList.remove('active'));
+                    link.classList.add('active');
+                    const targetId = link.getAttribute('data-target');
+                    if(targetId) { // Only switch views if data-target exists
+                        document.querySelectorAll('.view-section').forEach(section => {
+                            section.classList.add('hidden');
+                        });
+                        document.getElementById(`view-${targetId}`).classList.remove('hidden');
+                        const titles = { 'dashboard': 'Dashboard', 'wallet': 'Wallet', 'analytics': 'Analytics' };
+                        document.getElementById('pageTitle').innerText = titles[targetId];
+                        if (targetId === 'analytics') renderAnalyticsCharts();
+                        if (targetId === 'wallet') renderWalletTable(transactions);
+                    }
+                });
+            });
+        }
+
+        async function fetchTransactions() {
+            try {
+                const res = await fetch(API_URL);
+                const allTransactions = await res.json();
+                transactions = allTransactions.filter(t => t.user && t.user.id === currentUser.id);
+                transactions.reverse(); 
+                updateDashboard(transactions);
+                renderWalletTable(transactions); 
+            } catch (err) {
+                console.error(err);
+            }
+        }
+
+        async function createTransaction(tx) {
+            tx.user = { id: currentUser.id };
+            try {
+                const res = await fetch(API_URL, {
+                    method: "POST",
+                    headers: {"Content-Type":"application/json"},
+                    body: JSON.stringify(tx)
+                });
+                if(res.ok) {
+                    closeModal();
+                    fetchTransactions();
+                    showToast("Transaction saved successfully");
+                }
+            } catch(err) {
+                showToast("Failed to save", "error");
+            }
+        }
+
+        async function deleteTransaction(id) {
+            if(!confirm("Are you sure you want to delete this transaction?")) return;
+            try {
+                const res = await fetch(`${API_URL}/${id}`, { method: 'DELETE' });
+                if(res.ok) {
+                    showToast("Transaction deleted");
+                    fetchTransactions();
+                } else {
+                    showToast("Failed to delete", "error");
+                }
+            } catch(err) {
+                showToast("Error connecting to server", "error");
+            }
+        }
+
+        function exportCSV() {
+            if (transactions.length === 0) {
+                showToast("No data to export", "error");
+                return;
+            }
+
+            let csvContent = "data:text/csv;charset=utf-8,";
+            csvContent += "Date,Description,Category,Type,Amount\n";
+
+            transactions.forEach(t => {
+                const cleanDesc = t.description.replace(/,/g, " "); 
+                const row = `${t.date},${cleanDesc},${t.category},${t.type},${t.amount}`;
+                csvContent += row + "\n";
+            });
+
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement("a");
+            link.setAttribute("href", encodedUri);
+            link.setAttribute("download", `finance_export_${currentUser.username}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            showToast("Export downloaded successfully!");
+        }
+
+        function updateDashboard(data) {
+            const income = data.filter(t => t.type === "INCOME").reduce((acc, t) => acc + t.amount, 0);
+            const expense = data.filter(t => t.type === "EXPENSE").reduce((acc, t) => acc + t.amount, 0);
+            document.getElementById("totalAmount").innerText = formatCurrency(income - expense);
+            document.getElementById("incomeAmount").innerText = formatCurrency(income);
+            document.getElementById("expenseAmount").innerText = formatCurrency(expense);
+
+            const tbody = document.getElementById("recentList");
+            tbody.innerHTML = "";
+            data.slice(0, 5).forEach(tx => {
+                const isInc = tx.type === "INCOME";
+                tbody.innerHTML += `
+                    <tr>
+                        <td>
+                            <div>${tx.description}</div>
+                            <div style="font-size:0.75rem;color:#a1a1aa">${tx.category || '-'}</div>
+                        </td>
+                        <td style="color:#a1a1aa">${new Date(tx.date).toLocaleDateString()}</td>
+                        <td class="text-right ${isInc?'text-success':''}">${isInc?'+':'-'}${formatCurrency(tx.amount)}</td>
+                        <td class="text-right">
+                            <button class="delete-btn-sm" onclick="deleteTransaction(${tx.id})"><i class="fa-solid fa-xmark"></i></button>
+                        </td>
+                    </tr>`;
+            });
+            renderMainChart(data);
+        }
+
+        function renderWalletTable(data) {
+            const tbody = document.getElementById("walletList");
+            tbody.innerHTML = "";
+            data.forEach(tx => {
+                const isInc = tx.type === "INCOME";
+                tbody.innerHTML += `
+                    <tr>
+                        <td><span style="font-size:0.75rem;padding:2px 6px;border-radius:4px;background:${isInc?'rgba(34,197,94,0.1)':'rgba(239,68,68,0.1)'};color:${isInc?'#22c55e':'#ef4444'}">${tx.type}</span></td>
+                        <td>${tx.description}</td>
+                        <td>${tx.category || 'Uncategorized'}</td>
+                        <td>${new Date(tx.date).toLocaleDateString()}</td>
+                        <td class="text-right ${isInc?'text-success':''}">${formatCurrency(tx.amount)}</td>
+                        <td class="text-center">
+                            <button class="delete-btn" onclick="deleteTransaction(${tx.id})"><i class="fa-solid fa-trash"></i></button>
+                        </td>
+                    </tr>`;
+            });
+        }
+
+        function filterWallet() {
+            const term = document.getElementById("searchInput").value.toLowerCase();
+            const filtered = transactions.filter(t => 
+                t.description.toLowerCase().includes(term) || 
+                (t.category && t.category.toLowerCase().includes(term))
+            );
+            renderWalletTable(filtered);
+        }
+
+        function renderAnalyticsCharts() {
+            const ctx1 = document.getElementById("doughnutChart").getContext("2d");
+            if(doughnutChart) doughnutChart.destroy();
+            const categories = {};
+            transactions.filter(t => t.type === "EXPENSE").forEach(t => {
+                const cat = t.category || "Others";
+                categories[cat] = (categories[cat] || 0) + t.amount;
+            });
+            doughnutChart = new Chart(ctx1, {
+                type: 'doughnut',
+                data: {
+                    labels: Object.keys(categories),
+                    datasets: [{
+                        data: Object.values(categories),
+                        backgroundColor: ['#ef4444', '#f59e0b', '#3b82f6', '#8b5cf6', '#10b981', '#ec4899'],
+                        borderWidth: 0
+                    }]
+                },
+                options: { plugins: { legend: { position: 'right', labels: { color: '#a1a1aa' } } } }
+            });
+
+            const ctx2 = document.getElementById("barChart").getContext("2d");
+            if(barChart) barChart.destroy();
+            const inc = transactions.filter(t => t.type==="INCOME").reduce((a,b)=>a+b.amount,0);
+            const exp = transactions.filter(t => t.type==="EXPENSE").reduce((a,b)=>a+b.amount,0);
+            barChart = new Chart(ctx2, {
+                type: 'bar',
+                data: {
+                    labels: ['Total Income', 'Total Expense'],
+                    datasets: [{
+                        label: 'Amount',
+                        data: [inc, exp],
+                        backgroundColor: ['#22c55e', '#ef4444'],
+                        borderRadius: 4
+                    }]
+                },
+                options: {
+                    scales: {
+                        y: { grid: { color: '#27272a' }, ticks: { color: '#a1a1aa' } },
+                        x: { grid: { display: false }, ticks: { color: '#a1a1aa' } }
+                    },
+                    plugins: { legend: { display: false } }
+                }
+            });
+
+            const ctx3 = document.getElementById("lineChart").getContext("2d");
+            if(lineChart) lineChart.destroy();
+            const expenseMap = {};
+            transactions.filter(t => t.type === "EXPENSE").forEach(t => {
+                const dateKey = t.date.split('T')[0];
+                expenseMap[dateKey] = (expenseMap[dateKey] || 0) + t.amount;
+            });
+            const sortedDates = Object.keys(expenseMap).sort();
+            lineChart = new Chart(ctx3, {
+                type: 'line',
+                data: {
+                    labels: sortedDates.map(d => new Date(d).toLocaleDateString('en-US', {month:'short', day:'numeric'})),
+                    datasets: [{
+                        label: 'Daily Expenses',
+                        data: sortedDates.map(d => expenseMap[d]),
+                        borderColor: '#ef4444',
+                        backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                        fill: true,
+                        tension: 0.3,
+                        pointRadius: 3
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: { grid: { color: '#27272a' }, ticks: { color: '#a1a1aa' } },
+                        x: { grid: { display: false }, ticks: { color: '#a1a1aa' } }
+                    },
+                    plugins: { legend: { display: false } }
+                }
+            });
+        }
+
+        function renderMainChart(data) {
+            const ctx = document.getElementById("mainChart").getContext("2d");
+            if(mainChart) mainChart.destroy();
+            const sub = data.slice(0,10).reverse(); 
+            mainChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: sub.map(d => new Date(d.date).toLocaleDateString('en-US',{day:'numeric',month:'short'})),
+                    datasets: [{
+                        data: sub.map(d => d.type==='INCOME'?d.amount:-d.amount),
+                        borderColor: '#fff',
+                        backgroundColor: 'rgba(255,255,255,0.05)',
+                        fill: true,
+                        tension: 0.4,
+                        pointRadius: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { grid: { display: false }, ticks: { color: '#52525b' } },
+                        y: { grid: { color: '#27272a' }, ticks: { color: '#52525b' } }
+                    }
+                }
+            });
+        }
+
+        function formatCurrency(n) { return new Intl.NumberFormat('en-IN', {style:'currency',currency:'INR'}).format(n); }
+
+        function showToast(msg, type="success") {
+            const div = document.createElement("div"); div.className = "toast";
+            div.innerHTML = `<i class="fa-solid fa-${type==='success'?'circle-check':'circle-exclamation'}"></i> ${msg}`;
+            document.getElementById("toast-container").appendChild(div);
+            setTimeout(() => div.remove(), 3000);
+        }
+
+        const modal = document.getElementById("modal");
+        function openModal(){ modal.classList.add("open"); setupInputs(); }
+        function closeModal(){ modal.classList.remove("open"); }
+        function setupInputs(){ document.getElementById("dateInput").valueAsDate = new Date(); }
+
+        document.getElementById("expenseForm").addEventListener("submit", e => {
+            e.preventDefault();
+            createTransaction({
+                description: document.getElementById("descInput").value,
+                amount: parseFloat(document.getElementById("amountInput").value),
+                type: document.getElementById("typeInput").value,
+                category: document.getElementById("categoryInput").value,
+                date: document.getElementById("dateInput").value
+            });
+        });
+    </script>
+</body>
+</html>
